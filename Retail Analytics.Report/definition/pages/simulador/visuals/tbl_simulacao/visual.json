@@ -1,0 +1,87 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "tbl_simulacao",
+  "position": {
+    "x": 652,
+    "y": 205,
+    "z": 7,
+    "height": 500,
+    "width": 608,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": []
+        },
+        "field": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dLoja"
+                    }
+                  },
+                  "Property": "Loja"
+                }
+              },
+              "queryRef": "dLoja.Loja",
+              "nativeQueryRef": "Loja",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Margem"
+                }
+              },
+              "queryRef": "Medidas.Margem",
+              "nativeQueryRef": "Margem",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Margem Simulada"
+                }
+              },
+              "queryRef": "Medidas.Margem Simulada",
+              "nativeQueryRef": "Margem Simulada",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Impacto Margem Cenario"
+                }
+              },
+              "queryRef": "Medidas.Impacto Margem Cenario",
+              "nativeQueryRef": "Impacto Margem Cenario",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,80 @@
+table fVendas
+
+	column VendaID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: VendaID
+
+	column Data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: Data
+
+	column ProdutoID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: ProdutoID
+
+	column ClienteID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: ClienteID
+
+	column LojaID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: LojaID
+
+	column Quantidade
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Quantidade
+
+	column Desconto
+		dataType: double
+		formatString: 0%
+		isHidden
+		summarizeBy: none
+		sourceColumn: Desconto
+
+	column PrecoUnit
+		dataType: double
+		formatString: R$ #,0.00
+		isHidden
+		summarizeBy: none
+		sourceColumn: PrecoUnit
+
+	column Canal
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Canal
+
+	partition fVendas = m
+		mode: import
+		source =
+				let
+					N = 40000,
+					Base = Table.FromList({1..N}, Splitter.SplitByNothing(), {"VendaID"}),
+					Tipo = Table.TransformColumnTypes(Base, {{"VendaID", Int64.Type}}),
+					Data = Table.AddColumn(Tipo, "Data", each Date.AddDays(#date(2023, 1, 1), Number.RoundDown(1095 * Number.Power(fnRand([VendaID], 1), 0.75))), type date),
+					Produto = Table.AddColumn(Data, "ProdutoID", each 1 + Number.RoundDown(60 * Number.Power(fnRand([VendaID], 2), 2)), Int64.Type),
+					Cliente = Table.AddColumn(Produto, "ClienteID", each 1 + Number.RoundDown(400 * Number.Power(fnRand([VendaID], 3), 1.6)), Int64.Type),
+					Loja = Table.AddColumn(Cliente, "LojaID", each 1 + Number.RoundDown(12 * fnRand([VendaID], 4)), Int64.Type),
+					Quantidade = Table.AddColumn(Loja, "Quantidade", each 1 + Number.RoundDown(5 * Number.Power(fnRand([VendaID], 5), 2)), Int64.Type),
+					Desconto = Table.AddColumn(Quantidade, "Desconto", each if fnRand([VendaID], 6) > 0.75 then Number.Round(0.05 + 0.15 * fnRand([VendaID], 7), 2) else 0, type number),
+					Preco = Table.AddColumn(Desconto, "PrecoUnit", each fnPreco([ProdutoID]), type number),
+					Canal = Table.AddColumn(Preco, "Canal", each if fnRand([VendaID], 8) > 0.65 then "Online" else "Loja Física", type text)
+				in
+					Canal

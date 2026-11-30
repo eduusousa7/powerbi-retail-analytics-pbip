@@ -1,0 +1,38 @@
+table dCliente
+
+	column ClienteID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: ClienteID
+
+	column Cliente
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cliente
+
+	column Segmento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Segmento
+
+	column UF
+		dataType: string
+		summarizeBy: none
+		sourceColumn: UF
+
+	partition dCliente = m
+		mode: import
+		source =
+				let
+					UFs = {"SP", "RJ", "MG", "PR", "SC", "RS", "GO", "MT", "BA", "PE"},
+					Base = Table.FromList({1..400}, Splitter.SplitByNothing(), {"ClienteID"}),
+					Tipo = Table.TransformColumnTypes(Base, {{"ClienteID", Int64.Type}}),
+					Nome = Table.AddColumn(Tipo, "Cliente", each "Cliente " & Text.PadStart(Text.From([ClienteID]), 4, "0"), type text),
+					Segmento = Table.AddColumn(Nome, "Segmento", each
+						let r = fnRand([ClienteID], 31) in
+						if r < 0.6 then "Varejo" else if r < 0.9 then "Atacado" else "Corporativo", type text),
+					UF = Table.AddColumn(Segmento, "UF", each UFs{Number.RoundDown(10 * Number.Power(fnRand([ClienteID], 32), 1.3))}, type text)
+				in
+					UF

@@ -1,0 +1,297 @@
+table Medidas
+
+	measure Receita =
+			SUMX(
+				fVendas,
+				fVendas[Quantidade] * fVendas[PrecoUnit] * (1 - fVendas[Desconto])
+			)
+			// receita líquida de desconto
+		formatString: R$ #,0
+		displayFolder: 1. Vendas
+
+	measure 'Receita Bruta' =
+			SUMX(
+				fVendas,
+				fVendas[Quantidade] * fVendas[PrecoUnit]
+			)
+			// preço de tabela x quantidade
+		formatString: R$ #,0
+		displayFolder: 1. Vendas
+
+	measure 'Desconto Concedido' =
+			[Receita Bruta] - [Receita]
+			// valor abatido nas vendas
+		formatString: R$ #,0
+		displayFolder: 1. Vendas
+
+	measure Custo =
+			SUMX(
+				fVendas,
+				fVendas[Quantidade] * RELATED(dProduto[CustoUnit])
+			)
+			// custo unitário do cadastro de produto
+		formatString: R$ #,0
+		displayFolder: 1. Vendas
+
+	measure Margem =
+			[Receita] - [Custo]
+			// margem bruta
+		formatString: R$ #,0
+		displayFolder: 1. Vendas
+
+	measure 'Margem %' =
+			DIVIDE([Margem], [Receita])
+			// margem sobre receita líquida
+		formatString: 0.0%
+		displayFolder: 1. Vendas
+
+	measure Quantidade =
+			SUM(fVendas[Quantidade])
+			// unidades vendidas
+		formatString: #,0
+		displayFolder: 1. Vendas
+
+	measure Pedidos =
+			COUNTROWS(fVendas)
+			// 1 linha = 1 pedido
+		formatString: #,0
+		displayFolder: 1. Vendas
+
+	measure 'Ticket Medio' =
+			DIVIDE([Receita], [Pedidos])
+			// receita por pedido
+		formatString: R$ #,0.00
+		displayFolder: 1. Vendas
+
+	measure 'Receita YTD' =
+			TOTALYTD([Receita], Calendario[Data])
+			// acumulado no ano
+		formatString: R$ #,0
+		displayFolder: 2. Tempo
+
+	measure 'Receita PY' =
+			CALCULATE(
+				[Receita],
+				SAMEPERIODLASTYEAR(Calendario[Data])
+			)
+			// mesmo período do ano anterior
+		formatString: R$ #,0
+		displayFolder: 2. Tempo
+
+	measure 'Receita YoY %' =
+			DIVIDE([Receita] - [Receita PY], [Receita PY])
+			// variação contra o ano anterior
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. Tempo
+
+	measure 'Receita 12M' =
+			CALCULATE(
+				[Receita],
+				DATESINPERIOD(Calendario[Data], MAX(Calendario[Data]), -12, MONTH)
+			)
+			// janela móvel de 12 meses
+		formatString: R$ #,0
+		displayFolder: 2. Tempo
+
+	measure 'Receita Media 3M' =
+			AVERAGEX(
+				CALCULATETABLE(
+					VALUES(Calendario[AnoMes]),
+					DATESINPERIOD(Calendario[Data], MAX(Calendario[Data]), -3, MONTH)
+				),
+				[Receita]
+			)
+			// média mensal móvel de 3 meses
+		formatString: R$ #,0
+		displayFolder: 2. Tempo
+
+	measure Meta =
+			SUM(fMetas[Meta])
+			// meta mensal por loja
+		formatString: R$ #,0
+		displayFolder: 3. Metas
+
+	measure '% Atingimento' =
+			DIVIDE([Receita], [Meta])
+			// receita sobre meta
+		formatString: 0.0%
+		displayFolder: 3. Metas
+
+	measure 'Gap Meta' =
+			[Receita] - [Meta]
+			// positivo = acima da meta
+		formatString: R$ #,0
+		displayFolder: 3. Metas
+
+	measure 'Cor Atingimento' =
+			SWITCH(
+				TRUE(),
+				ISBLANK([% Atingimento]), BLANK(),
+				[% Atingimento] >= 1, "#1B998B",
+				[% Atingimento] >= 0.9, "#F4A259",
+				"#E84855"
+			)
+			// verde >= 100%, laranja >= 90%, vermelho abaixo
+		displayFolder: 3. Metas
+
+	measure 'Clientes Ativos' =
+			DISTINCTCOUNT(fVendas[ClienteID])
+			// clientes com compra no período
+		formatString: #,0
+		displayFolder: 4. Clientes
+
+	measure 'Novos Clientes' =
+			VAR Inicio = MIN(Calendario[Data])
+			VAR Fim = MAX(Calendario[Data])
+			RETURN
+				COUNTROWS(
+					FILTER(
+						VALUES(fVendas[ClienteID]),
+						VAR PrimeiraCompra = CALCULATE(MIN(fVendas[Data]), ALL(Calendario))
+						RETURN PrimeiraCompra >= Inicio && PrimeiraCompra <= Fim
+					)
+				)
+			// primeira compra da história dentro do período
+		formatString: #,0
+		displayFolder: 4. Clientes
+
+	measure 'Clientes Recorrentes' =
+			[Clientes Ativos] - [Novos Clientes]
+			// ativos que já compravam antes
+		formatString: #,0
+		displayFolder: 4. Clientes
+
+	measure 'Clientes Perdidos 90d' =
+			VAR Anteriores =
+				CALCULATETABLE(
+					VALUES(fVendas[ClienteID]),
+					DATESINPERIOD(Calendario[Data], MIN(Calendario[Data]) - 1, -90, DAY)
+				)
+			RETURN
+				COUNTROWS(EXCEPT(Anteriores, VALUES(fVendas[ClienteID])))
+			// compraram nos 90 dias anteriores e não voltaram
+		formatString: #,0
+		displayFolder: 4. Clientes
+
+	measure 'Retencao 90d %' =
+			VAR Anteriores =
+				CALCULATETABLE(
+					VALUES(fVendas[ClienteID]),
+					DATESINPERIOD(Calendario[Data], MIN(Calendario[Data]) - 1, -90, DAY)
+				)
+			RETURN
+				DIVIDE(
+					COUNTROWS(INTERSECT(Anteriores, VALUES(fVendas[ClienteID]))),
+					COUNTROWS(Anteriores)
+				)
+			// base dos 90 dias anteriores que comprou de novo
+		formatString: 0.0%
+		displayFolder: 4. Clientes
+
+	measure 'Rank Produto' =
+			IF(
+				ISINSCOPE(dProduto[Produto]),
+				RANKX(ALLSELECTED(dProduto[Produto]), [Receita], , DESC, DENSE)
+			)
+			// ranking por receita no contexto filtrado
+		formatString: 0
+		displayFolder: 5. Produto
+
+	measure '% Acumulado Pareto' =
+			VAR ReceitaAtual = [Receita]
+			RETURN
+				IF(
+					ISINSCOPE(dProduto[Produto]),
+					DIVIDE(
+						SUMX(
+							FILTER(ALLSELECTED(dProduto[Produto]), [Receita] >= ReceitaAtual),
+							[Receita]
+						),
+						CALCULATE([Receita], ALLSELECTED(dProduto[Produto]))
+					)
+				)
+			// participação acumulada do maior para o menor
+		formatString: 0.0%
+		displayFolder: 5. Produto
+
+	measure 'Classe ABC' =
+			VAR Acumulado = [% Acumulado Pareto]
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(Acumulado), BLANK(),
+					Acumulado <= 0.8, "A",
+					Acumulado <= 0.95, "B",
+					"C"
+				)
+			// A até 80% da receita, B até 95%, C o resto
+		displayFolder: 5. Produto
+
+	measure 'Receita Top N' =
+			IF(
+				[Rank Produto] <= SELECTEDVALUE('Top N'[Top N], 10),
+				[Receita]
+			)
+			// mostra só os N maiores produtos
+		formatString: R$ #,0
+		displayFolder: 5. Produto
+
+	measure 'Valor Cenario Desconto' =
+			SELECTEDVALUE('Cenario Desconto'[Cenario Desconto], 0)
+			// desconto escolhido no slider
+		formatString: 0%
+		displayFolder: 6. Cenario
+
+	measure 'Receita Simulada' =
+			VAR d = [Valor Cenario Desconto]
+			RETURN
+				SUMX(
+					fVendas,
+					fVendas[Quantidade] * (1 + 1.5 * d) * fVendas[PrecoUnit] * (1 - d)
+				)
+			// elasticidade 1,5: cada 1% de desconto gera 1,5% de volume
+		formatString: R$ #,0
+		displayFolder: 6. Cenario
+
+	measure 'Margem Simulada' =
+			VAR d = [Valor Cenario Desconto]
+			RETURN
+				SUMX(
+					fVendas,
+					fVendas[Quantidade] * (1 + 1.5 * d) * (fVendas[PrecoUnit] * (1 - d) - RELATED(dProduto[CustoUnit]))
+				)
+			// margem com o mesmo cenário de volume
+		formatString: R$ #,0
+		displayFolder: 6. Cenario
+
+	measure 'Impacto Margem Cenario' =
+			[Margem Simulada] - [Margem]
+			// ganho ou perda de margem contra o realizado
+		formatString: R$ #,0
+		displayFolder: 6. Cenario
+
+	measure 'Titulo Receita' =
+			"Receita " & FORMAT([Receita], "R$ #,0")
+				& " | YoY " & FORMAT([Receita YoY %], "+0.0%;-0.0%")
+				& " | Margem " & FORMAT([Margem %], "0.0%")
+			// título dinâmico dos cards
+		displayFolder: 7. Textos
+
+	measure 'Dados Ate' =
+			"Dados até " & FORMAT(MAX(fVendas[Data]), "dd/mm/yyyy")
+			// última venda carregada
+		displayFolder: 7. Textos
+
+	column Coluna
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Coluna
+
+	partition Medidas = m
+		mode: import
+		source =
+				let
+					Fonte = Table.FromRows({}, type table [Coluna = text])
+				in
+					Fonte

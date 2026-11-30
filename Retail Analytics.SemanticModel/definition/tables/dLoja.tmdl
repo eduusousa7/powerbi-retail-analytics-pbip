@@ -1,0 +1,58 @@
+table dLoja
+
+	column LojaID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: LojaID
+
+	column Loja
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Loja
+
+	column Cidade
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Cidade
+
+	column UF
+		dataType: string
+		summarizeBy: none
+		sourceColumn: UF
+
+	column Regiao
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Regiao
+
+	column EmailGerente
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: EmailGerente
+
+	partition dLoja = m
+		mode: import
+		source =
+				let
+					Fonte = #table(
+						type table [LojaID = Int64.Type, Loja = text, Cidade = text, UF = text, Regiao = text, EmailGerente = text],
+						{
+						{1, "Loja 01 - Paulista", "São Paulo", "SP", "Sudeste", "gerente01@example.com"},
+						{2, "Loja 02 - Pinheiros", "São Paulo", "SP", "Sudeste", "gerente02@example.com"},
+						{3, "Loja 03 - Barra", "Rio de Janeiro", "RJ", "Sudeste", "gerente03@example.com"},
+						{4, "Loja 04 - Savassi", "Belo Horizonte", "MG", "Sudeste", "gerente04@example.com"},
+						{5, "Loja 05 - Batel", "Curitiba", "PR", "Sul", "gerente05@example.com"},
+						{6, "Loja 06 - Moinhos", "Porto Alegre", "RS", "Sul", "gerente06@example.com"},
+						{7, "Loja 07 - Centro", "Florianópolis", "SC", "Sul", "gerente07@example.com"},
+						{8, "Loja 08 - Setor Bueno", "Goiânia", "GO", "Centro-Oeste", "gerente08@example.com"},
+						{9, "Loja 09 - Goiabeiras", "Cuiabá", "MT", "Centro-Oeste", "gerente09@example.com"},
+						{10, "Loja 10 - Asa Sul", "Brasília", "DF", "Centro-Oeste", "gerente10@example.com"},
+						{11, "Loja 11 - Pituba", "Salvador", "BA", "Nordeste", "gerente11@example.com"},
+						{12, "Loja 12 - Boa Viagem", "Recife", "PE", "Nordeste", "gerente12@example.com"}
+						}
+					)
+				in
+					Fonte

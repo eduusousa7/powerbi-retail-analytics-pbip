@@ -1,0 +1,41 @@
+table 'Seletor Metrica'
+
+	column 'Seletor Metrica'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Seletor Metrica Ordem'
+
+		relatedColumnDetails
+			groupByColumn: 'Seletor Metrica Campos'
+
+	column 'Seletor Metrica Campos'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Seletor Metrica Ordem'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column 'Seletor Metrica Ordem'
+		dataType: int64
+		isHidden
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	partition 'Seletor Metrica' = calculated
+		mode: import
+		source =
+				{
+					("Receita", NAMEOF('Medidas'[Receita]), 0),
+					("Margem", NAMEOF('Medidas'[Margem]), 1),
+					("Margem %", NAMEOF('Medidas'[Margem %]), 2),
+					("Quantidade", NAMEOF('Medidas'[Quantidade]), 3),
+					("Ticket Medio", NAMEOF('Medidas'[Ticket Medio]), 4),
+					("Clientes Ativos", NAMEOF('Medidas'[Clientes Ativos]), 5)
+				}

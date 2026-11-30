@@ -1,0 +1,16 @@
+table 'Cenario Desconto'
+
+	column 'Cenario Desconto'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition 'Cenario Desconto' = calculated
+		mode: import
+		source = GENERATESERIES(0, 0.3, 0.01)

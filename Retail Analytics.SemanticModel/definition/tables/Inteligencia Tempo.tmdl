@@ -1,0 +1,52 @@
+table 'Inteligencia Tempo'
+
+	calculationGroup
+		precedence: 10
+
+		calculationItem Atual =
+				SELECTEDMEASURE()
+			ordinal: 0
+
+		calculationItem MTD =
+				CALCULATE(SELECTEDMEASURE(), DATESMTD(Calendario[Data]))
+			ordinal: 1
+
+		calculationItem QTD =
+				CALCULATE(SELECTEDMEASURE(), DATESQTD(Calendario[Data]))
+			ordinal: 2
+
+		calculationItem YTD =
+				CALCULATE(SELECTEDMEASURE(), DATESYTD(Calendario[Data]))
+			ordinal: 3
+
+		calculationItem PY =
+				CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR(Calendario[Data]))
+			ordinal: 4
+
+		calculationItem YoY =
+				SELECTEDMEASURE()
+					- CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR(Calendario[Data]))
+			ordinal: 5
+
+		calculationItem 'YoY %' =
+				VAR Anterior = CALCULATE(SELECTEDMEASURE(), SAMEPERIODLASTYEAR(Calendario[Data]))
+				RETURN
+					DIVIDE(SELECTEDMEASURE() - Anterior, Anterior)
+			ordinal: 6
+			formatStringDefinition = "+0.0%;-0.0%;0.0%"
+
+	column Periodo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordem
+
+	column Ordem
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: sum
+		sourceColumn: Ordinal
+
+	partition 'Inteligencia Tempo' = calculationGroup
+		mode: import

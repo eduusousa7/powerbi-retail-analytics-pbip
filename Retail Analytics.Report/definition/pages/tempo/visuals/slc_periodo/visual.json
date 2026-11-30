@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "slc_periodo",
+  "position": {
+    "x": 20,
+    "y": 15,
+    "z": 0,
+    "height": 60,
+    "width": 600,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "'Inteligencia Tempo'"
+                    }
+                  },
+                  "Property": "Periodo"
+                }
+              },
+              "queryRef": "'Inteligencia Tempo'.Periodo",
+              "nativeQueryRef": "Periodo"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

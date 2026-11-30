@@ -1,0 +1,67 @@
+table dProduto
+
+	column ProdutoID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: ProdutoID
+
+	column Categoria
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Categoria
+
+	column Subcategoria
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Subcategoria
+
+	column Produto
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Produto
+
+	column PrecoUnit
+		dataType: double
+		formatString: R$ #,0.00
+		summarizeBy: none
+		sourceColumn: PrecoUnit
+
+	column CustoUnit
+		dataType: double
+		formatString: R$ #,0.00
+		summarizeBy: none
+		sourceColumn: CustoUnit
+
+	hierarchy 'Categoria > Produto'
+		level Categoria
+			column: Categoria
+		level Subcategoria
+			column: Subcategoria
+		level Produto
+			column: Produto
+
+	partition dProduto = m
+		mode: import
+		source =
+				let
+					Categorias = {"Eletrônicos", "Casa", "Esporte", "Moda", "Mercado"},
+					Subcategorias = {
+						{"Smartphones", "Notebooks", "Áudio"},
+						{"Cozinha", "Decoração", "Cama e Banho"},
+						{"Fitness", "Ciclismo", "Camping"},
+						{"Calçados", "Vestuário", "Acessórios"},
+						{"Bebidas", "Snacks", "Limpeza"}
+					},
+					Base = Table.FromList({1..60}, Splitter.SplitByNothing(), {"ProdutoID"}),
+					Tipo = Table.TransformColumnTypes(Base, {{"ProdutoID", Int64.Type}}),
+					CatIdx = Table.AddColumn(Tipo, "CatIdx", each Number.Mod([ProdutoID] - 1, 5), Int64.Type),
+					Categoria = Table.AddColumn(CatIdx, "Categoria", each Categorias{[CatIdx]}, type text),
+					Subcategoria = Table.AddColumn(Categoria, "Subcategoria", each Subcategorias{[CatIdx]}{Number.Mod(Number.IntegerDivide([ProdutoID] - 1, 5), 3)}, type text),
+					Produto = Table.AddColumn(Subcategoria, "Produto", each "P" & Text.PadStart(Text.From([ProdutoID]), 3, "0") & " " & [Subcategoria], type text),
+					Preco = Table.AddColumn(Produto, "PrecoUnit", each fnPreco([ProdutoID]), type number),
+					Custo = Table.AddColumn(Preco, "CustoUnit", each Number.Round([PrecoUnit] * (0.45 + 0.3 * fnRand([ProdutoID], 12)), 2), type number),
+					Resultado = Table.RemoveColumns(Custo, {"CatIdx"})
+				in
+					Resultado

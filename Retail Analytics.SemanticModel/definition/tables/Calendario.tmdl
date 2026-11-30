@@ -1,0 +1,87 @@
+table Calendario
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Data
+			isKey
+
+	column Ano
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: Ano
+
+	column MesNum
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: MesNum
+
+	column Mes
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Mes
+		sortByColumn: MesNum
+
+	column AnoMes
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: AnoMes
+
+	column MesAno
+		dataType: string
+		summarizeBy: none
+		sourceColumn: MesAno
+		sortByColumn: AnoMes
+
+	column Trimestre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Trimestre
+
+	column DiaSemanaNum
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: DiaSemanaNum
+
+	column DiaSemana
+		dataType: string
+		summarizeBy: none
+		sourceColumn: DiaSemana
+		sortByColumn: DiaSemanaNum
+
+	hierarchy 'Ano > Trimestre > Mês'
+		level Ano
+			column: Ano
+		level Trimestre
+			column: Trimestre
+		level Mes
+			column: Mes
+
+	partition Calendario = m
+		mode: import
+		source =
+				let
+					Inicio = #date(2023, 1, 1),
+					Fim = #date(2025, 12, 31),
+					Lista = List.Dates(Inicio, Duration.Days(Fim - Inicio) + 1, #duration(1, 0, 0, 0)),
+					Base = Table.FromList(Lista, Splitter.SplitByNothing(), {"Data"}),
+					Tipo = Table.TransformColumnTypes(Base, {{"Data", type date}}),
+					Ano = Table.AddColumn(Tipo, "Ano", each Date.Year([Data]), Int64.Type),
+					MesNum = Table.AddColumn(Ano, "MesNum", each Date.Month([Data]), Int64.Type),
+					Mes = Table.AddColumn(MesNum, "Mes", each Text.Proper(Date.ToText([Data], [Format = "MMM", Culture = "pt-BR"])), type text),
+					AnoMes = Table.AddColumn(Mes, "AnoMes", each Date.Year([Data]) * 100 + Date.Month([Data]), Int64.Type),
+					MesAno = Table.AddColumn(AnoMes, "MesAno", each Text.Proper(Date.ToText([Data], [Format = "MMM/yy", Culture = "pt-BR"])), type text),
+					Trimestre = Table.AddColumn(MesAno, "Trimestre", each "T" & Text.From(Date.QuarterOfYear([Data])), type text),
+					DiaSemanaNum = Table.AddColumn(Trimestre, "DiaSemanaNum", each Date.DayOfWeek([Data], Day.Monday) + 1, Int64.Type),
+					DiaSemana = Table.AddColumn(DiaSemanaNum, "DiaSemana", each Text.Proper(Date.ToText([Data], [Format = "ddd", Culture = "pt-BR"])), type text)
+				in
+					DiaSemana

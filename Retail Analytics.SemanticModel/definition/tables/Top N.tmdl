@@ -1,0 +1,16 @@
+table 'Top N'
+
+	column 'Top N'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: [Value]
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 0
+				}
+
+	partition 'Top N' = calculated
+		mode: import
+		source = GENERATESERIES(5, 30, 5)

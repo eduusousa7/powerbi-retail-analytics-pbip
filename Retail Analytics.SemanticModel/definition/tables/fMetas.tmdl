@@ -1,0 +1,40 @@
+table fMetas
+
+	column LojaID
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: LojaID
+
+	column Data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isHidden
+		summarizeBy: none
+		sourceColumn: Data
+
+	column Meta
+		dataType: double
+		formatString: R$ #,0
+		isHidden
+		summarizeBy: none
+		sourceColumn: Meta
+
+	partition fMetas = m
+		mode: import
+		source =
+				let
+					Meses = List.Transform({0..35}, each Date.AddMonths(#date(2023, 1, 1), _)),
+					Linhas = List.Combine(
+						List.Transform({1..12}, (l) =>
+							List.Transform(Meses, (m) => [
+								LojaID = l,
+								Data = m,
+								Meta = Number.Round(25000 * (1 + 0.35 * (Date.Year(m) - 2023)) * (0.85 + 0.3 * fnRand(l * 100 + Date.Month(m), 21)), -2)
+							])
+						)
+					),
+					Tabela = Table.FromRecords(Linhas, type table [LojaID = Int64.Type, Data = date, Meta = number])
+				in
+					Tabela
